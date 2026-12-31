@@ -4,7 +4,9 @@ import {clamp,mix,sst,damp,dirOf,nrm,cross,add,mul,sub} from './gl.js';
 const $=s=>document.querySelector(s),ui=$('#ui'),hud=$('#hud'),body=document.body,Q=new URLSearchParams(location.search),esc=s=>String(s).replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
 // what is kept between visits. where nothing may be kept, nothing breaks
 const keep={get(k,d){try{return JSON.parse(localStorage.getItem('eidetic-run-'+k)??localStorage.getItem('low-sun-dirt-'+k))??d}catch(e){return d}},set(k,v){try{localStorage.setItem('eidetic-run-'+k,JSON.stringify(v))}catch(e){}}};
-const opt=Object.assign({flash:matchMedia('(prefers-reduced-motion:reduce)').matches?1:0,music:6,fx:8,voice:8,picture:0,rivals:1,rumble:1,shake:2,units:0,hud:1},keep.get('options',{})),best=keep.get('best-11',{});
+const opt=Object.assign({flash:matchMedia('(prefers-reduced-motion:reduce)').matches?1:0,music:8,fx:8,voice:8,picture:0,rivals:1,rumble:1,shake:2,units:0,hud:1},keep.get('options',{})),best=keep.get('best-11',{});
+// the mix was set anew: whoever had moved the three volumes under the old one begins again from the middle
+if(opt.mix!==2){Object.assign(opt,{mix:2,music:8,fx:8,voice:8});if(keep.get('options',0))keep.set('options',opt)}
 const S=new Sound(),I=new Input();let E,R=null,L=null,at='hello',from='menu',phase='',pt=0,sel={},items=[],cur=0,last=0,ready=false,busy=false,cam0=null;
 const key=(k,p,t)=>`<span><span class="on-keys"><kbd>${k}</kbd></span><span class="on-pad"><i class="pb ${p.toLowerCase()}">${p}</i></span>${t}</span>`;
 const fmt=(t,n=2)=>{const m=Math.floor(t/60),s=(Math.floor(t*10**n)/10**n-m*60);return m+':'+s.toFixed(n).padStart(n+3,'0')},nth=n=>n+(['th','st','nd','rd'][n%100>10&&n%100<14?0:n%10]||'th'),speed=v=>opt.units?v*3.6:v*2.237,unit=()=>opt.units?'km/h':'mph';
@@ -37,7 +39,9 @@ function whole(){if(!PHONE||ALONE||body.dataset.dev!=='touch'||document.fullscre
 async function light(){try{if(!lamp||lamp.released)lamp=await navigator.wakeLock?.request('screen')}catch(e){}}
 matchMedia('(orientation:portrait)').addEventListener('change',e=>{if(e.matches&&body.dataset.dev==='touch')pause()});
 // ---------- settings take hold at once
-function apply(k){if(!k||k==='music')S.set('music',(opt.music/10)**1.6);if(!k||k==='fx')S.set('fx',(opt.fx/10)**1.4*1.2);if(!k||k==='voice')S.set('voice',(opt.voice/8)**1.4);I.still=!opt.rumble;if(k==='rumble'&&opt.rumble)I.rumble(.5,.5,160);if(k==='picture'&&E){E.quality(PICK());E.res=1;top_=1}$('#spd span').textContent=unit()}
+// how loud each is at 80%, which is where they all begin: the music in front, the effects well behind it, the voice between
+const LOUD={music:1,fx:.172,voice:.447};
+function apply(k){if(!k||k==='music')S.set('music',LOUD.music*(opt.music/8)**1.6);if(!k||k==='fx')S.set('fx',LOUD.fx*(opt.fx/8)**1.4);if(!k||k==='voice')S.set('voice',LOUD.voice*(opt.voice/8)**1.4);I.still=!opt.rumble;if(k==='rumble'&&opt.rumble)I.rumble(.5,.5,160);if(k==='picture'&&E){E.quality(PICK());E.res=1;top_=1}$('#spd span').textContent=unit()}
 function PICK(){if(opt.picture)return['low','medium','high'][opt.picture-1];const n=(E?.gl.name||'').toLowerCase(),phone=matchMedia('(pointer:coarse)').matches&&Math.min(screen.width,screen.height)<900;if(/swiftshader|llvmpipe|basic render/.test(n)||phone)return phone?'phone':'low';if(/nvidia|geforce|rtx|radeon rx|radeon pro|apple m|arc/.test(n)&&!/(gt|mx) ?\d{3}\b/.test(n))return'high';return'medium'}
 // ---------- into a race and out of it
 async function race(i){if(busy)return;busy=true;whole();light();sel.level=sel.levels=i;const l=LEVELS[i];phase='';at='load';ui.dataset.at='load';ui.classList.add('wait');$('#wait p').textContent='';$('#head').textContent=l.name;pic(l.id);bar(0);S.hush();hud.classList.add('off');
@@ -53,7 +57,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)pause();els
 // ---------- buttons
 addEventListener('pointerdown',()=>{if(at==='ride'){if(phase==='intro'&&pt>.3)pt=99;FIN?.title?.start()}});
 I.first=()=>{if(S.on)S.wake()};
-I.act=(a,d)=>{if(a==='pad'){say('Controller connected');return}if(a==='unpad'){if(at==='ride'&&!FIN?.title)pause();return}if(a==='full'){try{document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()}catch(e){}return}if(a==='mute'){opt.music=opt.music?0:6;apply('music');keep.set('options',opt);return}
+I.act=(a,d)=>{if(a==='pad'){say('Controller connected');return}if(a==='unpad'){if(at==='ride'&&!FIN?.title)pause();return}if(a==='full'){try{document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()}catch(e){}return}if(a==='mute'){opt.music=opt.music?0:8;apply('music');keep.set('options',opt);return}
   if(at==='hello'){if(!['up','down','left','right'].includes(a)||d==='pad')hello();return}if(at==='load')return;
   // the name of the game stands there until the start button; at the keys it is Enter
   if(at==='ride'&&FIN?.title&&(d==='pad'?a==='pause':a==='ok'||a==='space')){FIN.title.start();return}
