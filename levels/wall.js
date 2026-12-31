@@ -45,11 +45,22 @@ const main_=(s,u,x,z)=>{const n=fbm(x*.013,z*.013,3)-.5,d=u-MID;
   const q=-ins,f=sst(-3,9,q),foot=(7+20*vn(x*.06,z*.06))*sst(74,10,q);return mix(h,foot-1.5,f)};
 const mount=(s,u,x,z)=>{const d=u-MID,a=Math.abs(d),l=LIP+edge(u,a,0)-sst(50,220,a)*60;if(s>l+5)return main_(s,u,x,z);
   const n=fbm(x*.013,z*.013,3)-.5,P=sides(s,a,d,n,x,z),k=s<LIP-60?1+Math.round((s-TOPS)/205):0,up=upper(s,edge(u,a,k))+P-Math.max(0,TOPS-190-s)*.9;return s<l?up:mix(up,-18,sst(l,l+5,s))};
+// ---------- the end of the road. past the old finish it climbs a green ridge, runs down the far side in a hollow full of torn-off pieces of land, dips, rises once more, and there it is broken off: a rent goes across the land from the wall's foot to the sea. all in metres along the coast. TOPH: how high the ridge, KICK: how high the last rise, RENT: how wide the rent
+const UP0=6800,UP1=7165,DN0=7222,DN1=7600,KICK0=7672,EDGE=7790,RENT=92,TOPH=66,KICK=16,WAY=106;
+const rise=s=>s<=UP0?0:s<DN0?TOPH*sst(UP0,UP1,s):s<DN1?TOPH*(1-sst(DN0,DN1,s)):s<KICK0?0:s<EDGE?KICK*((s-KICK0)/(EDGE-KICK0))**2:KICK*.55;
+const jag=(u,k)=>{const d=Math.abs(u-WAY);return(vn(u*.055,k)-.5)*30*sst(16,46,d)+(vn(u*.24,k+3)-.5)*9*sst(12,20,d)};
+const finale=(h,s,u)=>{if(s<UP0-10||s>EDGE+RENT+260||u<9)return h;const d=u-WAY,a=Math.abs(d),sh=SHORE(s),side=u<WAY?sst(10,66,u):sst(sh-8,150,u),far=sst(EDGE+RENT+240,EDGE+RENT+40,s);
+  let q=mix(h,7+(h-7)*.45,sst(UP0,UP0+120,s)*far*sst(70,30,a))+rise(s)*side*(s>EDGE?far:1);
+  q+=(7+5*vn(s*.02,d>0?3:7))*sst(27,41,a)*sst(76,50,a)*sst(DN0-30,DN0+50,s)*sst(KICK0+40,DN1+10,s);        // the hollow's banks, so that there is no way round
+  if(s>EDGE-26&&s<EDGE+RENT+30){const e0=s-EDGE-jag(u,21),e1=EDGE+RENT+jag(u,33)-s,deep=-74+26*vn(s*.05,u*.05)+34*sst(26,0,Math.min(e0,e1))*vn(u*.09,s*.03);q=mix(q,deep,sst(.2,5,e0)*sst(.2,5,e1)*sst(9.5,15,u))}
+  return q};
+// where one can get through between the pieces: how far to the side of the road's middle
+const through=s=>s<DN0-60||s>DN1+100?0:sst(DN0-60,DN0+30,s)*sst(DN1+100,DN1+36,s)*(7.0*Math.sin((s-DN0)*.0200+.9)+1.0*Math.sin((s-DN0)*.052+2));
 const world=(x,z)=>{const[s,u]=along(x,z);
   let h;if(s<OUT+30){const m=mount(s,u,x,z);if(s<-300)h=m;else{const t=sst(-300,OUT+20,s),q=strip(s,u);h=mix(Math.max(m,q),q,t)}}else h=strip(s,u);
   // behind the wall there is nothing: a cliff down into cloud
   if(u<-62&&s>-330){const c=(vn(s*.03,2)-.5)*26+(vn(s*.11,6)-.5)*8;h=mix(h,-430+60*vn(s*.004,u*.004),sst(-66+c,-92+c,u)*sst(-330,-250,s))}
-  return h};
+  return finale(h,s,u)};
 // ---------- the course. s and u, and what happens there
 const LINE=[[TOPS-70,MID],[TOPS-30,MID],[TOPS+50,MID,{mark:'plunge'}],[TOPS+120,MID],[TOPS+205,MID],[TOPS+305,MID+13],[TOPS+405,MID],[TOPS+505,MID-14],[TOPS+610,MID],[TOPS+712,MID+13],[TOPS+815,MID],[TOPS+915,MID-12],[TOPS+1020,MID],[TOPS+1120,MID],[LIP,MID,{mark:'lip'}],[LIP+GAP*.5,MID],[FAR,MID,{mark:'far'}],[-740,MID],[-640,MID],[-520,MID+10],[-410,MID-6],[-300,MID],[-200,MID],[-90,166],[30,176,{mark:'town'}],
  [130,214],[215,262],[330,266,{mark:'beach'}],[480,252],[640,258],[735,236],                 // out to the beach and along it
@@ -62,7 +73,7 @@ const LINE=[[TOPS-70,MID],[TOPS-30,MID],[TOPS+50,MID,{mark:'plunge'}],[TOPS+120,
  [3616,56],[3626,112],[3630,160,{mark:'out2'}],[3660,190],[3706,176],[3718,120],[3722,72],[3756,34],[3810,40],[3832,92],[3838,140],[3870,176],[3922,170],[3980,140],   // three hairpins between wall and waves
  [4050,112],[4140,112,{mark:'climb2'}],[4240,122],[4340,128,{mark:'drop2'}],[4450,128],
  [4530,104],[4610,84],[4710,84,{mark:'loop2',loop:26,shift:-27}],[4810,62],[4890,100],
- [4970,130,{mark:'climb3'}],[5060,130],[5150,112],[5230,98,{mark:'drop3'}],[5310,98],[5392,124],[5456,140],[5518,128],[5576,96],[5634,58],[5696,34],[5770,25,{mark:'last'}],[5890,25],[5960,36],[6006,72],[6016,126],[6052,164],[6106,157],[6166,122],[6246,106,{mark:'end'}],[6426,104],[6606,104],[6790,106,{mark:'finish'}],[6960,106],...Array.from({length:42},(_,i)=>[7140+180*i,106])];   // the last leap; and from where the finish once stood, a straight that has no end: before one could see it one is set back, by a whole number of stretches of wall, behind a flash (ride.js, again_)
+ [4970,130,{mark:'climb3'}],[5060,130],[5150,112],[5230,98,{mark:'drop3'}],[5310,98],[5392,124],[5456,140],[5518,128],[5576,96],[5634,58],[5696,34],[5770,25,{mark:'last'}],[5890,25],[5960,36],[6006,72],[6016,126],[6052,164],[6106,157],[6166,122],[6246,106,{mark:'end'}],[6426,104],[6606,104],[6790,106,{mark:'finish'}],[6960,106],[7140,106],[7320,106],[7500,106],[7660,106],[EDGE,106,{mark:'rent'}],[EDGE+RENT,106,{mark:'beyond'}],...Array.from({length:37},(_,i)=>[8040+180*i,106])];   // the last leap; and from where the finish once stood, a straight that has no end: before one could see it one is set back, by a whole number of stretches of wall, behind a flash (ride.js, again_)
 // ramps are ridden over, not jumped off: most of them good for half a second in the air. two are something else, and both have a long straight behind them
 const FEATS=[['rollers','town+6',2,.6,40],['ramp','beach+36',1.7,20],['ramp','foot-30',1.9,22],['crest','foot+206',1.2,54],['rollers','loop1-98',2,.5,34],['whoops','loop1+74',5,.4,12],
  ['crest','ridge-14',1.6,56],['ramp','drop1-116',10,46],['ramp','foot2+14',2.0,22],['crest','climb2+36',1.6,60],['rollers','drop2+92',2,.7,38],['crest','climb3+30',1.5,58],['ramp','end+30',9,44]];
@@ -73,15 +84,17 @@ export default {name:'wall',title:'Apeiron Arcade',sky:'coast',seed:4,sea:0,half
  coast:{along,place,shore:SHORE,mid:MID,top:HIGH,lip:LIP,far:FAR},
  // the run: where it begins; bends wider than so many metres stay level, at so many they stand as steep as they get; steep: how steep the outer edge is there, as a tangent (2.4 is 67 degrees)
  run:{from:'town',wide:250,tight:44,steep:2.4},laid(T){{const q=T.marks.town;for(let i=0;i<T.n;i++)T.W[i]=mix(5.4,10.8,sst(q-70,q-6,i))}   // a trail on the mountain, four lanes from the town on
-  const a=T.marks.lip,b=T.marks.far,at=q=>{let k=0,m=1e9;for(let i=0;i<a;i++){const d=Math.abs(along(T.X[i],T.Z[i])[0]-q);if(d<m){m=d;k=i}}return k};T.gaps=[...STEPS.map(([l])=>{const i=at(l);return{a:i,b:i+4,lip:i,to:i+4,drop:1}}),{a,b:b+2,lip:a,to:b,drop:1}];
-  this.more=[];for(let s=14300;s<16600;s+=70)this.more.push(place(s,150));for(let u=-300;u<650;u+=60)this.more.push(place(LIP,u),place(tipAt(u),u));for(let s=-860;s<-150;s+=36)this.more.push(place(s,line(RIM,s)),place(s,-190))},
+  const a=T.marks.lip,b=T.marks.far,at=q=>{let k=0,m=1e9;for(let i=0;i<a;i++){const d=Math.abs(along(T.X[i],T.Z[i])[0]-q);if(d<m){m=d;k=i}}return k};T.gaps=[...STEPS.map(([l])=>{const i=at(l);return{a:i,b:i+4,lip:i,to:i+4,drop:1}}),{a,b:b+2,lip:a,to:b,drop:1},{a:T.marks.rent,b:T.marks.beyond+2,lip:T.marks.rent,to:T.marks.beyond,drop:1,hold:1}];
+  this.more=[];for(let s=14300;s<16600;s+=70)this.more.push(place(s,150));for(let u=-300;u<650;u+=60)this.more.push(place(LIP,u),place(tipAt(u),u));for(let s=-860;s<-150;s+=36)this.more.push(place(s,line(RIM,s)),place(s,-190));for(let u=10;u<290;u+=30)this.more.push(place(EDGE,u),place(EDGE+RENT*.5,u),place(EDGE+RENT,u));for(let s=UP0;s<EDGE;s+=60)this.more.push(place(s,60),place(s,160))},
  // the road keeps its drawn slope on the mountain; everywhere else it lies on the land
- elev(i,v,T){const s=along(T.X[i],T.Z[i])[0];if(s<=LIP+.5)return upper(s);if(s<FAR+.5)return -18;if(s<OUT+40)return mix(lower(Math.max(s,FAR)),v,sst(OUT-30,OUT+40,s));return v},
- wallFrom:FIRST,ground:world,wet:(x,z)=>{const[s,u]=along(x,z);return u>-30||s<-330},
+ elev(i,v,T){const s=along(T.X[i],T.Z[i])[0];if(s<=LIP+.5)return upper(s);if(s<FAR+.5)return -18;if(s<OUT+40)return mix(lower(Math.max(s,FAR)),v,sst(OUT-30,OUT+40,s));if(s>UP0-60&&s<EDGE+RENT+260)return mix(v,7+rise(s)*(s>EDGE?sst(EDGE+RENT+240,EDGE+RENT+40,s):1),sst(UP0-60,UP0+40,s)*sst(EDGE+RENT+260,EDGE+RENT+200,s));return v},
+ wallFrom:FIRST,ground:world,wet:(x,z)=>{const[s,u]=along(x,z);if(s>EDGE-14&&s<EDGE+RENT+14&&u<SHORE(s)+6)return false;return u>-30||s<-330},
  rock:(x,z,h,sl)=>{const[s,u]=along(x,z);const n=(vn(x*.09,z*.09)-.5)*.14;if(u<-60&&s>-330)return sst(.12,.3,sl);if(s>FAR&&s<-330&&u>78)return sst(.775,.86,sl+n*.4);return s<OUT?sst(.60,.74,sl+n*.5):sst(.24,.40,sl+n)},
  sand:(x,z,h,sl)=>{const[s,u]=along(x,z);if(s<-330||h>8.6||sl>.34)return 0;const w=SHORE(s)-u;return sst(44,33,w+(vn(x*.2,z*.2)-.5)*9+(vn(x*.8,z*.8)-.5)*2)*sst(-330,-250,s)},
  // on the mountain the bikes hold on to the slope, except at the brows; in the air there they come down harder than elsewhere. term: how fast one can fall at most, m/s
- glue:(s,T)=>{if(T.Bk&&Math.abs(T.val(T.Bk,s))>.02)return true;if(s>T.marks.far+640)return false;for(const g of T.gaps)if(s>g.a-2.6&&s<g.b+3)return false;return true},heavy:(s,T)=>{const M=T.marks;return s<M.lip-20?5:s<M.far+690?3.1:s>M.drop1-90&&s<M.drop1+420||s>M.end+40&&s<M.end+420?1.05:2.7},term:300,aim:T=>T.aim_||(T.aim_={a:T.marks.lip,b:T.marks.far,y:T.E[T.marks.far+2],over:10,low:11}),   // the long leap: whatever speed one takes it at, the air brings one down just over the tip
+ // the end: where the road breaks off, how high it lies there, how high the ship's road is under it, and the way through the pieces
+ last:{edge:EDGE,top:7+KICK,wide:RENT,from:DN0,to:DN1,road:s=>7+(s<EDGE-60?rise(s):rise(EDGE-60)*0+KICK*.45*sst(EDGE-60,EDGE+20,s)+rise(Math.min(s,EDGE-60))*(1-sst(EDGE-60,EDGE+20,s))),through:(s,T)=>through(6790+(s-T.marks.finish)*(EDGE-6790)/(T.marks.rent-T.marks.finish))},
+ glue:(s,T)=>{if(s>T.marks.finish&&s<T.marks.rent-.5)return true;if(T.Bk&&Math.abs(T.val(T.Bk,s))>.02)return true;if(s>T.marks.far+640)return false;for(const g of T.gaps)if(s>g.a-2.6&&s<g.b+3)return false;return true},heavy:(s,T)=>{const M=T.marks;return s<M.lip-20?5:s<M.far+690?3.1:s>M.drop1-90&&s<M.drop1+420||s>M.end+40&&s<M.end+420?1.05:2.7},term:300,aim:T=>T.aim_||(T.aim_={a:T.marks.lip,b:T.marks.far,y:T.E[T.marks.far+2],over:10,low:11}),   // the long leap: whatever speed one takes it at, the air brings one down just over the tip
 
  dirtWay:T=>T.marks.town,
  still:{s:300,b:8.5,side:-3.6,h:2.6,y:-.05,p:.07,f:62,d:1.2},
@@ -105,7 +118,7 @@ export default {name:'wall',title:'Apeiron Arcade',sky:'coast',seed:4,sea:0,half
  lod:{...Object.fromEntries(['ledge1','ledge2','ledge3','tower1','tower2','tower3','tor1','tor2'].flatMap(n=>[[n,[0,300]],[n+'_far',[300,4200]]])),...Object.fromEntries(['boulder1','boulder2','boulder3'].flatMap(n=>[[n,[0,120]],[n+'_far',[120,900]]])),lamp:[0,330],...Object.fromEntries([0,1,2].flatMap(i=>[['rf'+i,[0,420]],['rf'+i+'_far',[420,1e6]]])),...Object.fromEntries(['arch','cols','col','front','gable','drums','rail','stones','figure','head','hand'].flatMap(n=>[['r_'+n,[0,280]],['r_'+n+'_far',[280,2600]]]))},
  place(w){const r=w.rnd,rb=rng(77),T=w.T,W0=FIRST,dir=s=>{const a=place(s,0),b=place(s+1,0),n=place(s,1);return[[b[0]-a[0],b[1]-a[1]],[n[0]-a[0],n[1]-a[1]]]};
   // ---------- the white wall, one stretch after another as far as one can see
-  w.roofs=[];w.walls=[];for(let k=0;k<78;k++)for(let e=0;e<(k?1:2);e++){const s=W0+(k+.5)*PER,[t,n]=dir(s),p=place(s,-31.5),y=5.6+base(k)+e*203,S=.5;w.walls.push({k,m:[t[0]*S,0,n[0]*S,p[0],0,S,0,y,t[1]*S,0,n[1]*S,p[1]],x:p[0],y:y+101,z:p[1],r:156})}   // at the tip two, one upon the other
+  w.roofs=[];w.walls=[];w.torn=[];for(let k=0;k<78;k++)for(let e=0;e<(k?1:2);e++){const s=W0+(k+.5)*PER,[t,n]=dir(s),p=place(s,-31.5),y=5.6+base(k)+e*203,S=.5;w.walls.push({k,m:[t[0]*S,0,n[0]*S,p[0],0,S,0,y,t[1]*S,0,n[1]*S,p[1]],x:p[0],y:y+101,z:p[1],r:156})}   // at the tip two, one upon the other
   // the city on its roof: three stretches by turns, worked out in full near by, plainer far off
   for(let k=0;k<78;k++){const s=W0+(k+.5)*PER,[t]=dir(s),p=place(s,0),y=5.6+base(k)+(k?0:203),Y=Math.atan2(-t[0]*0+t[1],t[0]),n='rf'+[0,1,2,1,0,2][(k+4)%6],o={tint:[1.30,1.29,1.27],cast:false};w.put(n,p[0],y,p[1],Y,1,o);w.put(n+'_far',p[0],y,p[1],Y,1,o);w.roofs.push({n:n+'_far',m:w.put_[n+'_far'].at(-1).slice(0,16)});
    // where one stretch stands higher than the next, and at the tip, its end is a front of its own
@@ -132,12 +145,23 @@ export default {name:'wall',title:'Apeiron Arcade',sky:'coast',seed:4,sea:0,half
    for(const h of C)for(const o of set)if(Math.hypot(h[0]-o[0],h[1]-o[1])<h[2]+o[2]+.7)return false;
    const G=C.map(h=>w.h(h[0],h[1])),g=Math.min(...G);if(Math.max(...G)-g>2.2*sc)return false;const t=.96+r()*.08,o={tint:PT.map(v=>v*t)},k=[sc*(r()<.5&&n!=='front'?-1:1),sc,sc];if(k[0]<0)for(let i=0;i<C.length;i++){const[a,b,z]=D.hit[i];C[i]=[p[0]+(-a*c-b*q)*sc,p[2]+(-a*q+b*c)*sc,z*sc]}w.put('r_'+n,p[0],g-.05,p[2],Y,k,o);w.put('r_'+n+'_far',p[0],g-.05,p[2],Y,k,{...o,cast:false});for(const h of C){set.push(h);w.hits.push([h[0],h[1],h[2],g+D.h*sc])}
    for(let i=0;i<2;i++){const a=rb()*6.28,d=(D.w*.4+rb()*3)*sc,x=p[0]+Math.cos(a)*d,z=p[2]+Math.sin(a)*d;if(rb()<.55&&free(x,z,3.5))w.tree('bush',x,z,.4+rb()*.6,{tint:[.86+rb()*.2,.9+rb()*.15,.8]})}return true};
+  // ---------- the torn-off pieces: slabs of the land and of the road itself, thrown about the hollow, thicker towards its end; between them there is always one way through. then what is left standing at the edge
+  {const q=rng(4242),L=w.L.last,put=(s,d,R,o={})=>{const[x,z]=place(s,WAY+d),y=o.y??w.h(x,z),[t]=dir(s);w.torn.push({x,z,y,R,h:R*(o.free?.42+q()*.3:.62+q()*.38),yaw:-Math.atan2(t[0],-t[1])+(q()-.5)*(o.turn??1.1),tip:o.tip??(o.free?[(q()-.5)*.9,(q()-.5)*.9]:[(q()<.6?1:-1)*(.24+q()*.44),(q()-.5)*.95]),up:o.up??R*(o.free?.2+q()*.2:.55+q()*.40),road:o.road,seed:q()*1e4|0});if(!o.free)w.hits.push([x,z,R*.80,y+R*.9])};
+   for(let s=DN0+30,k=0;s<DN1+32;s+=mix(45,37,k/9),k++){const m=through(s),row=[],lay=(d,R,road)=>{if(Math.abs(d-m)<R+3.6||row.some(o=>Math.abs(o[0]-d)<o[1]+R-.3))return;row.push([d,R]);put(s+(q()-.5)*7,d,R,{road})};
+     // one to each side of the way through, the one towards the middle always: whoever just rides straight on meets it. then the rest of the breadth, as chance has it
+     const e=m>0?-1:1;for(const f of[e,-e])if(f===e||q()<.75){const R=2.7+q()*1.3;lay(m+f*(R+3.65+q()*.8),R,1)}
+     for(let d=-24+q()*4;d<25;d+=4.4+q()*3)if(q()<mix(.55,.8,Math.min(1,k/6)))lay(d,2.3+q()*2.1+(q()<.16?1.5:0),Math.abs(d)<9.5&&q()<.62?1:0)}
+   for(let i=0;i<70;i++){const s=mix(DN0+20,EDGE-8,q()),d=(q()<.5?-1:1)*(3+q()*22),R=.28+q()*.55;if(Math.abs(d-through(s))>2.2)put(s,d,R,{free:1,road:q()<.4&&Math.abs(d)<9?1:0})}
+   for(let d=-11.4;d<11.5;){const R=1.35+q()*1.0;d+=R*.9;put(EDGE+.6+q()*1.6,d,R,{free:1,road:Math.abs(d)<9.6?1:0,turn:.7,y:L.top-.9-q()*.9,up:0,tip:[-.10-q()*.42,(q()-.5)*.34]});d+=R*.9}
+   for(let i=0;i<26;i++){const u=20+q()*170,R=1.2+q()*2.6,e=q()<.5;if(Math.abs(u-WAY)<13)continue;const s=e?EDGE+jag(u,21)-1:EDGE+RENT+jag(u,33)+1;put(s,u-WAY,R,{free:1,up:R*.05})}
+   // and cracks in the tarmac, running back from the edge
+   for(let i=0;i<13;i++){const d0=-10+i*1.62+(q()-.5),len=9+q()*34*(i%3?.5:1),wd=.10+q()*.16,sd=q()*99,bend=(q()-.5)*.22,at=(v,e)=>{const s=EDGE-.2-v*len,n=v*len,d=d0+bend*n+(vn(n*.55,sd)-.5)*2.6*Math.min(1,n/5)+(vn(n*1.9,sd+4)-.5)*.8+e*wd*(1-v)*(.6+.8*vn(n*.9,sd+8)),p=place(s,WAY+d);return[p[0],7+rise(s)+.045,p[1]]};w.sheet((u,v)=>at(v,u*2-1),2,Math.ceil(len/.7),'stone',{ut:1,vt:1,tint:[.03,.03,.045],cast:false});w.sheet((u,v)=>at(v,1-u*2),2,Math.ceil(len/.7),'stone',{ut:1,vt:1,tint:[.03,.03,.045],cast:false})}}
   // scattered over the open land in twos and threes, never near the road: they are there to be looked at
   const far_=(x,z,m)=>{const q=T.near(x,z,null,90);return!q||Math.abs(q.d)>m},NAMES=['cols','figure','arch','drums','col','head','front','gable','hand','stones','rail'];let ri=0;
-  for(let i=0,k=0;k<80&&i<2400;i++){const s=mix(-90,11600,r()),u=mix(26,SHORE(s)-26,r()),[x,z]=place(s,u);if(!far_(x,z,42)||set.some(o=>Math.hypot(o[0]-x,o[1]-z)<52))continue;k++;
+  for(let i=0,k=0;k<80&&i<2400;i++){const s=mix(-90,11600,r()),u=mix(26,SHORE(s)-26,r()),[x,z]=place(s,u);if(s>UP0-20&&s<EDGE+RENT+30||!far_(x,z,42)||set.some(o=>Math.hypot(o[0]-x,o[1]-z)<52))continue;k++;
    for(let j=0,m=1+(r()*3|0);j<=m;j++){const n=NAMES[ri++%NAMES.length],a=r()*6.28,d=j?11+r()*9:0,S=s+Math.cos(a)*d,U=u+Math.sin(a)*d,[X,Z]=place(S,U);if(U<20||U>SHORE(S)-16||!far_(X,Z,34))continue;ruin(n,X,Z,r()*6.28,j?.9+r()*.3:1.1+r()*.6)}}
   // ---------- on the strip: low bushes along the road and between the houses, a tree here and there
-  for(let k=0;k<760;k++){const s=r()*11600,u=14+r()*(SHORE(s)-70),[x,z]=place(s,u);if(!free(x,z,4))continue;const q=r();if(q<.8)w.tree('bush',x,z,.5+rb()*.7,{tint:[.86+rb()*.2,.9+rb()*.15,.8]});else w.tree(r()<.5?'oak':'oak2',x,z,.55+r()*.4,{tint:[.95,1,.9]})}
+  for(let k=0;k<760;k++){const s=r()*11600,u=14+r()*(SHORE(s)-70),[x,z]=place(s,u);if(!free(x,z,4)||s>DN0-20&&s<EDGE+RENT+12)continue;const q=r();if(q<.8)w.tree('bush',x,z,.5+rb()*.7,{tint:[.86+rb()*.2,.9+rb()*.15,.8]});else w.tree(r()<.5?'oak':'oak2',x,z,.55+r()*.4,{tint:[.95,1,.9]})}
   // ---------- clouds: far down behind the wall; and a whole sea of them half way down the mountain, which one falls through
   const cloud=(s,u,y,R,soft=.35,full,gr=0)=>{const[x,z]=place(s,u);w.puffs.push([x,y,z,R,full?(r()-.5)*.9:r()*6.28,full||r()<.55?9+r()*4|0:r()*16|0,1,1,1,1,R*soft,gr])};
   if(0)for(let i=0;i<210;i++){const s=-380+Math.pow(r(),1.3)*5500,u=-(120+Math.pow(r(),1.4)*1500);cloud(s,u,-150+r()*130,Math.min(70+r()*130,(-u-34)*.8))}
