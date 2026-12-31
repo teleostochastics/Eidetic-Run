@@ -1,0 +1,25 @@
+// Keys, an Xbox pad, or two thumbs. Whichever was touched last decides what the prompts on screen look like
+import {clamp} from './gl.js';
+const dz=(v,d=.14)=>Math.abs(v)<d?0:(v-Math.sign(v)*d)/(1-d);
+export class Input{
+  constructor(){this.k={};this.dev='keys';this.was=[];this.act=()=>{};this.first=()=>{};this.rep=0;const wake=()=>this.first();
+    addEventListener('keydown',e=>{if(e.metaKey||e.ctrlKey||e.altKey)return;wake();this.use('keys');const c=e.code;if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space','Tab'].includes(c))e.preventDefault();if(!e.repeat||/^Arrow/.test(c)){const a={ArrowUp:'up',KeyW:'up',ArrowDown:'down',KeyS:'down',ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right',Enter:'ok',NumpadEnter:'ok',Space:'space',Escape:'back',KeyP:'pause',KeyR:'reset',KeyN:'track',KeyM:'mute',KeyF:'full'}[c];if(a)this.act(a,'keys')}this.k[c]=true},{passive:false});
+    addEventListener('keyup',e=>{this.k[e.code]=false});addEventListener('blur',()=>{this.k={};this.t=null;this.tb=this.tk=false});addEventListener('pointerdown',e=>{wake();if(e.pointerType==='touch')this.use('touch');else this.use('keys')});
+    addEventListener('gamepadconnected',e=>{this.pad=e.gamepad.index;this.act('pad','pad')});addEventListener('gamepaddisconnected',()=>{this.use('keys');this.act('unpad','pad')})}
+  use(d){if(this.dev!==d){this.dev=d;document.body.dataset.dev=d}}
+  gp(){const l=navigator.getGamepads?navigator.getGamepads():[];let g=null;for(const p of l)if(p&&p.connected&&(!g||p.mapping==='standard'&&g.mapping!=='standard'||p.index===this.pad))g=p;return g}
+  // the pad has no events of its own: it is asked every picture. A B X Y, bumpers, triggers, view, menu, sticks, cross
+  poll(dt){let g=null;try{g=this.gp()}catch(e){}this.g=g;if(!g)return;const b=g.buttons.map(x=>x.value>.4||x.pressed),w=this.was,down=i=>b[i]&&!w[i];if(b.some((x,i)=>x&&!w[i])||g.axes.slice(0,2).some(a=>Math.abs(a)>.5)){this.use('pad');this.first()}
+    const A={0:'ok',1:'back',2:'x',3:'reset',4:'lb',5:'rb',8:'view',9:'pause',12:'up',13:'down',14:'left',15:'right'};for(const i in A)if(down(+i))this.act(A[i],'pad');
+    // the stick steps through menus: once, then again and again while it is held
+    const x=g.axes[0]||0,y=g.axes[1]||0,d=Math.abs(x)>.6&&Math.abs(x)>Math.abs(y)?(x>0?'right':'left'):Math.abs(y)>.6?(y>0?'down':'up'):'';if(d!==this.dir){this.dir=d;this.rep=.42;if(d)this.act(d,'stick')}else if(d&&(this.rep-=dt)<0){this.rep=.13;this.act(d,'stick')}this.was=b}
+  read(air){const k=this.k,o={steer:(k.ArrowRight||k.KeyD?1:0)-(k.ArrowLeft||k.KeyA?1:0),throttle:k.ArrowUp||k.KeyW?1:0,brake:k.ArrowDown||k.KeyS?1:0,flip:(k.ArrowDown||k.KeyS?1:0)-(k.ArrowUp||k.KeyW?1:0),roll:(k.KeyE?1:0)-(k.KeyQ?1:0),keys:1,slide:!!(k.ShiftLeft||k.ShiftRight),look:!!k.KeyC,boost:!!(k.KeyX||k.Enter||k.NumpadEnter)};const g=this.g;if(g&&this.dev==='pad'){const B=i=>g.buttons[i]?.value||0,x=dz(g.axes[0]||0);o.steer=clamp(Math.sign(x)*Math.pow(Math.abs(x),1.45)+(B(15)>.4?1:0)-(B(14)>.4?1:0),-1,1);o.keys=0;const fy=dz(g.axes[1]||0,.32),rx=dz(g.axes[2]||0,.25);o.flip=clamp(fy*1.25+(B(13)>.4?1:0)-(B(12)>.4?1:0),-1,1);o.roll=clamp(rx*1.2,-1,1);if(B(1)>.4&&Math.abs(rx)<.1)o.roll=o.steer;o.throttle=B(7);o.brake=B(6);o.slide=B(1)>.4;o.look=B(2)>.4;o.boost=B(5)>.4}
+    // two thumbs. left: a stick that begins wherever it is put down. right: boost, and a brake that in the air rolls one over
+    if(this.dev==='touch'){const t=this.t||{steer:0,flip:0},x=t.steer;o.keys=0;o.throttle=1;o.brake=0;o.flip=0;o.roll=0;o.steer=Math.sign(x)*Math.pow(Math.abs(x),1.35);if(air){o.flip=t.flip;if(this.tk){o.roll=Math.abs(x)>.25?Math.sign(x):1;o.steer=0}}else if(this.tk){o.throttle=0;o.brake=1}}if(this.tb)o.boost=true;return o}
+  // strong: the heavy motor, weak: the light one
+  rumble(strong,weak,ms=120){if(this.dev!=='pad'||!this.g||this.still)return;const v=this.g.vibrationActuator;try{v?.playEffect?.('dual-rumble',{startDelay:0,duration:ms,strongMagnitude:clamp(strong,0,1),weakMagnitude:clamp(weak,0,1)})?.catch?.(()=>{})}catch(e){}}
+  touch(el,stick){let id=null,x0=0,y0=0;const knob=stick.firstElementChild,far=()=>clamp(innerWidth*.085,46,84),show=(x,y)=>{const R=far(),l=Math.hypot(x,y),k=l>R?R/l:1;knob.style.transform=`translate(${x*k}px,${y*k}px)`;this.t={steer:clamp(x/R,-1,1),flip:Math.abs(y)<R*.42?0:clamp(y/R,-1,1)}},end=()=>{id=null;this.t=null;stick.classList.remove('on')};
+    el.addEventListener('touchstart',e=>{e.preventDefault();for(const p of e.changedTouches)if(id===null&&p.clientX<innerWidth*.58){id=p.identifier;x0=p.clientX;y0=p.clientY;stick.style.left=x0+'px';stick.style.top=y0+'px';stick.classList.add('on');show(0,0)}},{passive:false});
+    el.addEventListener('touchmove',e=>{e.preventDefault();for(const p of e.changedTouches)if(p.identifier===id){const R=far();let x=p.clientX-x0,y=p.clientY-y0;if(Math.abs(x)>R*1.25)x0+=(Math.abs(x)-R*1.25)*Math.sign(x);show(p.clientX-x0,y)}},{passive:false});
+    for(const n of['touchend','touchcancel'])el.addEventListener(n,e=>{e.preventDefault();for(const p of e.changedTouches)if(p.identifier===id)end()},{passive:false});addEventListener('blur',end);this.let=end}
+}

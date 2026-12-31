@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Eidetic Run</title>
+<meta name="description" content="A first-person hover bike race through a hand-painted world: off a mountain, along an endless arcade, and away from the wave.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#0b0d10"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Eidetic Run">
+<meta property="og:title" content="Eidetic Run"><meta property="og:type" content="website"><meta property="og:description" content="A first-person hover bike race through a hand-painted world."><meta property="og:image" content="https://teleostochastics.github.io/Eidetic-Run/icons/card.jpg">
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icons/192.png"><link rel="apple-touch-icon" href="icons/180.png">
+<link rel="stylesheet" href="ui.css"></head>
+<body data-dev="keys"><canvas id="c"></canvas><div id="bars"></div>
+<div id="hud" class="off">
+ <div id="pos"><b>8</b><span>/8</span></div>
+ <div id="clock"><b>0:00.0</b><span></span></div>
+ <div id="way"><i></i></div>
+ <div id="spd"><b>0</b><span>mph</span></div>
+ <div id="boost"><b>Boost</b><span><i></i></span></div>
+ <div id="count"></div>
+ <div id="sub"></div>
+ <div id="card"><b></b><span></span></div>
+ <div id="now"></div>
+ <div id="t_stick"><i></i></div>
+ <button id="t_boost" aria-label="Boost">Boost</button>
+ <button id="t_brake" aria-label="Brake, or roll in the air">Brake</button>
+ <button id="t_pause" aria-label="Pause">II</button>
+</div>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><filter id="carve" x="-6%" y="-14%" width="112%" height="136%" color-interpolation-filters="sRGB"><feGaussianBlur in="SourceAlpha" stdDeviation="2.6" data-b="2.6" result="b"/><feDiffuseLighting in="b" surfaceScale="6" diffuseConstant="1.18" lighting-color="#fffdf8" result="d"><feDistantLight azimuth="236" elevation="50"/></feDiffuseLighting><feSpecularLighting in="b" surfaceScale="6" specularConstant=".75" specularExponent="18" lighting-color="#fff" result="s"><feDistantLight azimuth="236" elevation="46"/></feSpecularLighting><feComposite in="SourceGraphic" in2="d" operator="arithmetic" k1="1.12" k2=".06" result="l"/><feComposite in="l" in2="s" operator="arithmetic" k2="1" k3=".38" result="t"/><feComposite in="t" in2="SourceAlpha" operator="in" result="stone"/><feMorphology in="SourceAlpha" operator="dilate" radius=".7" result="e"/><feFlood flood-color="#12161c" flood-opacity=".62"/><feComposite in2="e" operator="in" result="edge"/><feGaussianBlur in="SourceAlpha" stdDeviation="3.2" result="q"/><feOffset in="q" dy="2.5" result="q2"/><feFlood flood-color="#0a0e14" flood-opacity=".75"/><feComposite in2="q2" operator="in" result="shade"/><feMerge><feMergeNode in="shade"/><feMergeNode in="edge"/><feMergeNode in="stone"/></feMerge></filter><filter id="carve_s" x="-6%" y="-14%" width="112%" height="136%" color-interpolation-filters="sRGB"><feGaussianBlur in="SourceAlpha" stdDeviation="1.05" data-b="1.05" result="b"/><feDiffuseLighting in="b" surfaceScale="2.6" diffuseConstant="1.18" lighting-color="#fffdf8" result="d"><feDistantLight azimuth="236" elevation="50"/></feDiffuseLighting><feSpecularLighting in="b" surfaceScale="2.6" specularConstant=".75" specularExponent="18" lighting-color="#fff" result="s"><feDistantLight azimuth="236" elevation="46"/></feSpecularLighting><feComposite in="SourceGraphic" in2="d" operator="arithmetic" k1="1.12" k2=".06" result="l"/><feComposite in="l" in2="s" operator="arithmetic" k2="1" k3=".38" result="t"/><feComposite in="t" in2="SourceAlpha" operator="in" result="stone"/><feMorphology in="SourceAlpha" operator="dilate" radius=".7" result="e"/><feFlood flood-color="#12161c" flood-opacity=".62"/><feComposite in2="e" operator="in" result="edge"/><feGaussianBlur in="SourceAlpha" stdDeviation="3.2" result="q"/><feOffset in="q" dy="2.5" result="q2"/><feFlood flood-color="#0a0e14" flood-opacity=".75"/><feComposite in2="q2" operator="in" result="shade"/><feMerge><feMergeNode in="shade"/><feMergeNode in="edge"/><feMergeNode in="stone"/></feMerge></filter></defs></svg>
+<p id="press"><span class="on-keys">Press Enter</span><span class="on-pad">Press Start</span><span class="on-touch">Tap</span></p>
+<main id="ui" data-at="hello">
+ <div id="pic"></div><div class="shade"></div>
+ <h1 id="logo"><img id="s_logo" src="assets/logo.webp" width="2000" height="374" alt="Eidetic Run"></h1>
+ <p id="warn">Contains rapid flashing light. Settings can soften it.</p>
+ <div id="wait"><div><i></i></div><p>Loading</p></div>
+ <button id="hello"><span></span></button>
+ <h2 id="head"></h2>
+ <ul id="list"></ul>
+ <div id="info"></div>
+ <div id="end"></div>
+ <div id="hints"></div>
+</main>
+<div id="turn"><i></i><p>Turn your phone sideways</p></div>
+<div id="bad" hidden></div>
+<script type="module" src="main.js"></script>
+</body></html>
