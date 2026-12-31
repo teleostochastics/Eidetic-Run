@@ -45,17 +45,15 @@ const main_=(s,u,x,z)=>{const n=fbm(x*.013,z*.013,3)-.5,d=u-MID;
   const q=-ins,f=sst(-3,9,q),foot=(7+20*vn(x*.06,z*.06))*sst(74,10,q);return mix(h,foot-1.5,f)};
 const mount=(s,u,x,z)=>{const d=u-MID,a=Math.abs(d),l=LIP+edge(u,a,0)-sst(50,220,a)*60;if(s>l+5)return main_(s,u,x,z);
   const n=fbm(x*.013,z*.013,3)-.5,P=sides(s,a,d,n,x,z),k=s<LIP-60?1+Math.round((s-TOPS)/205):0,up=upper(s,edge(u,a,k))+P-Math.max(0,TOPS-190-s)*.9;return s<l?up:mix(up,-18,sst(l,l+5,s))};
-// ---------- the end of the road. past the old finish it climbs a green ridge, runs down the far side in a hollow full of torn-off pieces of land, dips, rises once more, and there it is broken off: a rent goes across the land from the wall's foot to the sea. all in metres along the coast. TOPH: how high the ridge, KICK: how high the last rise, RENT: how wide the rent
+// ---------- the end of the road. past the old finish it climbs a green ridge, runs down the far side in a hollow, dips, rises once more, and there it is broken off: a rent goes across the land from the wall's foot to the sea. all in metres along the coast. TOPH: how high the ridge, KICK: how high the last rise, RENT: how wide the rent
 const UP0=6800,UP1=7165,DN0=7222,DN1=7600,KICK0=7672,EDGE=7790,RENT=92,TOPH=66,KICK=16,WAY=106;
 const rise=s=>s<=UP0?0:s<DN0?TOPH*sst(UP0,UP1,s):s<DN1?TOPH*(1-sst(DN0,DN1,s)):s<KICK0?0:s<EDGE?KICK*((s-KICK0)/(EDGE-KICK0))**2:KICK*.55;
 const jag=(u,k)=>{const d=Math.abs(u-WAY);return(vn(u*.055,k)-.5)*30*sst(16,46,d)+(vn(u*.24,k+3)-.5)*9*sst(12,20,d)};
 const finale=(h,s,u)=>{if(s<UP0-10||s>EDGE+RENT+260||u<9)return h;const d=u-WAY,a=Math.abs(d),sh=SHORE(s),side=u<WAY?sst(10,66,u):sst(sh-8,150,u),far=sst(EDGE+RENT+240,EDGE+RENT+40,s);
   let q=mix(h,7+(h-7)*.45,sst(UP0,UP0+120,s)*far*sst(70,30,a))+rise(s)*side*(s>EDGE?far:1);
-  q+=(7+5*vn(s*.02,d>0?3:7))*sst(27,41,a)*sst(76,50,a)*sst(DN0-30,DN0+50,s)*sst(KICK0+40,DN1+10,s);        // the hollow's banks, so that there is no way round
+  q+=(7+5*vn(s*.02,d>0?3:7))*sst(27,41,a)*sst(76,50,a)*sst(DN0-30,DN0+50,s)*sst(KICK0+40,DN1+10,s);        // the hollow's banks
   if(s>EDGE-26&&s<EDGE+RENT+30){const e0=s-EDGE-jag(u,21),e1=EDGE+RENT+jag(u,33)-s,deep=-74+26*vn(s*.05,u*.05)+34*sst(26,0,Math.min(e0,e1))*vn(u*.09,s*.03);q=mix(q,deep,sst(.2,5,e0)*sst(.2,5,e1)*sst(9.5,15,u))}
   return q};
-// where one can get through between the pieces: how far to the side of the road's middle
-const through=s=>s<DN0-60||s>DN1+100?0:sst(DN0-60,DN0+30,s)*sst(DN1+100,DN1+36,s)*(7.0*Math.sin((s-DN0)*.0200+.9)+1.0*Math.sin((s-DN0)*.052+2));
 const world=(x,z)=>{const[s,u]=along(x,z);
   let h;if(s<OUT+30){const m=mount(s,u,x,z);if(s<-300)h=m;else{const t=sst(-300,OUT+20,s),q=strip(s,u);h=mix(Math.max(m,q),q,t)}}else h=strip(s,u);
   // behind the wall there is nothing: a cliff down into cloud
@@ -92,8 +90,8 @@ export default {name:'wall',title:'Apeiron Arcade',sky:'coast',seed:4,sea:0,half
  rock:(x,z,h,sl)=>{const[s,u]=along(x,z);const n=(vn(x*.09,z*.09)-.5)*.14;if(u<-60&&s>-330)return sst(.12,.3,sl);if(s>FAR&&s<-330&&u>78)return sst(.775,.86,sl+n*.4);return s<OUT?sst(.60,.74,sl+n*.5):sst(.24,.40,sl+n)},
  sand:(x,z,h,sl)=>{const[s,u]=along(x,z);if(s<-330||h>8.6||sl>.34)return 0;const w=SHORE(s)-u;return sst(44,33,w+(vn(x*.2,z*.2)-.5)*9+(vn(x*.8,z*.8)-.5)*2)*sst(-330,-250,s)},
  // on the mountain the bikes hold on to the slope, except at the brows; in the air there they come down harder than elsewhere. term: how fast one can fall at most, m/s
- // the end: where the road breaks off, how high it lies there, how high the ship's road is under it, and the way through the pieces
- last:{edge:EDGE,top:7+KICK,wide:RENT,from:DN0,to:DN1,road:s=>7+(s<EDGE-60?rise(s):rise(EDGE-60)*0+KICK*.45*sst(EDGE-60,EDGE+20,s)+rise(Math.min(s,EDGE-60))*(1-sst(EDGE-60,EDGE+20,s))),through:(s,T)=>through(6790+(s-T.marks.finish)*(EDGE-6790)/(T.marks.rent-T.marks.finish))},
+ // the end: where the road breaks off, how high it lies there, and how high the ship's road is under it
+ last:{edge:EDGE,top:7+KICK,wide:RENT,from:DN0,to:DN1,road:s=>7+(s<EDGE-60?rise(s):rise(EDGE-60)*0+KICK*.45*sst(EDGE-60,EDGE+20,s)+rise(Math.min(s,EDGE-60))*(1-sst(EDGE-60,EDGE+20,s)))},
  glue:(s,T)=>{if(s>T.marks.finish&&s<T.marks.rent-.5)return true;if(T.Bk&&Math.abs(T.val(T.Bk,s))>.02)return true;if(s>T.marks.far+640)return false;for(const g of T.gaps)if(s>g.a-2.6&&s<g.b+3)return false;return true},heavy:(s,T)=>{const M=T.marks;return s<M.lip-20?5:s<M.far+690?3.1:s>M.drop1-90&&s<M.drop1+420||s>M.end+40&&s<M.end+420?1.05:2.7},term:300,aim:T=>T.aim_||(T.aim_={a:T.marks.lip,b:T.marks.far,y:T.E[T.marks.far+2],over:10,low:11}),   // the long leap: whatever speed one takes it at, the air brings one down just over the tip
 
  dirtWay:T=>T.marks.town,
@@ -145,13 +143,8 @@ export default {name:'wall',title:'Apeiron Arcade',sky:'coast',seed:4,sea:0,half
    for(const h of C)for(const o of set)if(Math.hypot(h[0]-o[0],h[1]-o[1])<h[2]+o[2]+.7)return false;
    const G=C.map(h=>w.h(h[0],h[1])),g=Math.min(...G);if(Math.max(...G)-g>2.2*sc)return false;const t=.96+r()*.08,o={tint:PT.map(v=>v*t)},k=[sc*(r()<.5&&n!=='front'?-1:1),sc,sc];if(k[0]<0)for(let i=0;i<C.length;i++){const[a,b,z]=D.hit[i];C[i]=[p[0]+(-a*c-b*q)*sc,p[2]+(-a*q+b*c)*sc,z*sc]}w.put('r_'+n,p[0],g-.05,p[2],Y,k,o);w.put('r_'+n+'_far',p[0],g-.05,p[2],Y,k,{...o,cast:false});for(const h of C){set.push(h);w.hits.push([h[0],h[1],h[2],g+D.h*sc])}
    for(let i=0;i<2;i++){const a=rb()*6.28,d=(D.w*.4+rb()*3)*sc,x=p[0]+Math.cos(a)*d,z=p[2]+Math.sin(a)*d;if(rb()<.55&&free(x,z,3.5))w.tree('bush',x,z,.4+rb()*.6,{tint:[.86+rb()*.2,.9+rb()*.15,.8]})}return true};
-  // ---------- the torn-off pieces: slabs of the land and of the road itself, thrown about the hollow, thicker towards its end; between them there is always one way through. then what is left standing at the edge
+  // ---------- the broken edge: slabs of the land and of the road itself that hang on it, on this side and the far one. nothing lies in the way
   {const q=rng(4242),L=w.L.last,put=(s,d,R,o={})=>{const[x,z]=place(s,WAY+d),y=o.y??w.h(x,z),[t]=dir(s);w.torn.push({x,z,y,R,h:R*(o.free?.42+q()*.3:.62+q()*.38),yaw:-Math.atan2(t[0],-t[1])+(q()-.5)*(o.turn??1.1),tip:o.tip??(o.free?[(q()-.5)*.9,(q()-.5)*.9]:[(q()<.6?1:-1)*(.24+q()*.44),(q()-.5)*.95]),up:o.up??R*(o.free?.2+q()*.2:.55+q()*.40),road:o.road,seed:q()*1e4|0});if(!o.free)w.hits.push([x,z,R*.80,y+R*.9])};
-   for(let s=DN0+30,k=0;s<DN1+32;s+=mix(45,37,k/9),k++){const m=through(s),row=[],lay=(d,R,road)=>{if(Math.abs(d-m)<R+3.6||row.some(o=>Math.abs(o[0]-d)<o[1]+R-.3))return;row.push([d,R]);put(s+(q()-.5)*7,d,R,{road})};
-     // one to each side of the way through, the one towards the middle always: whoever just rides straight on meets it. then the rest of the breadth, as chance has it
-     const e=m>0?-1:1;for(const f of[e,-e])if(f===e||q()<.75){const R=2.7+q()*1.3;lay(m+f*(R+3.65+q()*.8),R,1)}
-     for(let d=-24+q()*4;d<25;d+=4.4+q()*3)if(q()<mix(.55,.8,Math.min(1,k/6)))lay(d,2.3+q()*2.1+(q()<.16?1.5:0),Math.abs(d)<9.5&&q()<.62?1:0)}
-   for(let i=0;i<70;i++){const s=mix(DN0+20,EDGE-8,q()),d=(q()<.5?-1:1)*(3+q()*22),R=.28+q()*.55;if(Math.abs(d-through(s))>2.2)put(s,d,R,{free:1,road:q()<.4&&Math.abs(d)<9?1:0})}
    for(let d=-11.4;d<11.5;){const R=1.35+q()*1.0;d+=R*.9;put(EDGE+.6+q()*1.6,d,R,{free:1,road:Math.abs(d)<9.6?1:0,turn:.7,y:L.top-.9-q()*.9,up:0,tip:[-.10-q()*.42,(q()-.5)*.34]});d+=R*.9}
    for(let i=0;i<26;i++){const u=20+q()*170,R=1.2+q()*2.6,e=q()<.5;if(Math.abs(u-WAY)<13)continue;const s=e?EDGE+jag(u,21)-1:EDGE+RENT+jag(u,33)+1;put(s,u-WAY,R,{free:1,up:R*.05})}
    // and cracks in the tarmac, running back from the edge
