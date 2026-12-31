@@ -32,7 +32,7 @@ vec3 lampsAt(vec3 p,vec3 n){vec3 c=vec3(0);vec2 q=(p.xz-lm.xy)*lm.zw;if(ambT.w>0
  if(hlC.w>0.){vec3 v=p-hlP.xyz;float d=length(v);v/=d;float k=dot(v,hlD.xyz);float a=smoothstep(.58,.95,k)*1.25/(1.+d*d*.0007)+smoothstep(.955,.998,k)*2.6/(1.+d*d*.00010);a*=hlC.w*smoothstep(520.,220.,d)*clamp(dot(n,-v)*.75+.42,0.,1.);c+=hlC.rgb*a/(1.+a*.10);}return c;}
 // whether a place lies under the storm's flood; the same edge as in tempest.js (brim). fA: s of the rider, radius of the coast, where its curve ends, clock; fB: where he is and which way the coast runs; fC: his u, how far in the flood comes ahead, which way he looks, on or off
 uniform vec4 fA,fB,fC;
-bool drowned(vec2 p){if(fC.w<.5)return false;vec2 d=p-fB.xy;float a=dot(d,fB.zw),n=dot(d,vec2(-fB.w,fB.z)),c=min(fA.x+a,fA.z)-min(fA.x,fA.z),u=n-(c*.5+(a-c))*c/fA.y,q=a*fC.z;return u>max(7.,fC.x+(q>0.?mix(110.,fC.y,smoothstep(120.,238.,q)):mix(110.,120.,smoothstep(0.,160.,-q)))+3.*sin(fA.w*1.9+a*.05)+2.*sin(fA.w*3.1-a*.13))+1.5;}
+uniform vec4 fD;bool drowned(vec2 p){if(fC.w<.5)return false;vec2 d=p-fB.xy;float a=dot(d,fB.zw),n=dot(d,vec2(-fB.w,fB.z)),c=min(fA.x+a,fA.z)-min(fA.x,fA.z),u=n-(c*.5+(a-c))*c/fA.y,q=a*fC.z;return u>max(7.,fD.z*smoothstep(fD.x,fD.y,fA.x+a)+fC.x+(q>0.?mix(110.,fC.y,smoothstep(120.,238.,q)):mix(110.,120.,smoothstep(0.,160.,-q)))+3.*sin(fA.w*1.9+a*.05)+2.*sin(fA.w*3.1-a*.13))+1.5;}
 // painted light: on the drawn roads the sun falls in two or three flat tones, on the others it only leans that way
 float tone(float x){float s=smoothstep(.02,.16,x)*.62+smoothstep(.34,.5,x)*.38;return mix(x,s,cel);}
 vec3 light(vec3 alb,vec3 n,vec3 p,float ao,float sh,float back){float d=dot(n,sun.xyz);float w=mix(clamp(d,0.,1.),clamp(d*.5+.5,0.,1.),back)*sh;vec3 am=mix(ambB.rgb,ambT.rgb,n.y*.5+.5)*ao;return alb*(sunC.rgb*tone(w)+am+lampsAt(p,n)*(.4+.6*ao));}
@@ -99,7 +99,8 @@ void main(){if(P.y<-230.||P.y>.4&&drowned(P.xz)||W.x>.0784&&W.x<.19)discard;   /
  vec3 r=light(a,drawn>.5&&way<.5?mix(nn,vec3(0.,1.,0.),max(.75*flat_,rock_)):nn,P,ao,max(max(sh,rock_*(storm>.5?0.:.80)),storm>.5?0.:way*.36),(1.-way)*(1.-W.y)*.35);
  if(wet>0.){float pu=smoothstep(.48,.66,fbm(g*.33+1.7))*step(.6,n0.y);vec3 v=normalize(P-cam.xyz);vec3 wn=normalize(mix(nn,n0,.35+.6*pu));vec3 rf=reflect(v,wn);float fr=.04+.96*pow(clamp(1.-dot(-v,wn),0.,1.),5.);vec3 q=skyAt(vec3(rf.x,abs(rf.y)+.05,rf.z),4.5)*ex.z;vec3 le=lampsAt(P+rf*2.5,vec3(0,1,0))*.22;r=mix(r*(1.-.45*wet),q+le,clamp(fr*(.35+1.1*pu),0.,.9)*wet);r+=le*pu*wet*.25;}
  if(soak>.01){vec3 v=normalize(P-cam.xyz),rf=reflect(v,n0);float fr=.03+.75*pow(clamp(1.-dot(-v,n0),0.,1.),4.);r=mix(r,skyAt(vec3(rf.x,abs(rf.y)+.04,rf.z),4.)*.8,soak*fr*.8*(.45+.55*smoothstep(.45,.15,P.y-shore.x)));}
- r=air(r,P);o=vec4(r,dist);}`};
+ r=air(r,P);if(fC.w>.5&&P.y<-1.)r*=1.-.985*smoothstep(-1.,-40.,P.y);   // it is black down in the rent
+ o=vec4(r,dist);}`};
 // ---------------------------------------------------------------- blades, flowers, leaves
 export const CARD={vs:`in vec3 aP;in vec2 aU;in vec4 i0,i1,i2;out vec3 P,N;out vec2 U;out float H,B;flat out float C,D;uniform mat4 uVP;uniform float face,fade0,fade1,sway,drawn;
 void main(){float c=cos(i1.x),s=sin(i1.x),w=i0.w;vec3 p=aP*vec3(w,w*i1.z,w);C=i1.y;float d=distance(i0.xyz,cam.xyz);float k=1.-smoothstep(fade0,fade1,d*(.8+.4*fract(i1.w*7.7)));p*=face>.5?1.:k;
@@ -187,17 +188,19 @@ float brk=smoothstep(.42,.62,vn(vec2(y*.021+id*3.7,id*1.31))+.42*smoothstep(sp.w
  c=mix(c,foam*(ambT.rgb*.95+sunC.rgb*sh*.8)*(.62+.30*n2*nr+.24*n1),clamp(sf+st*.40,0.,1.));c=air(c,P);c=mix(c,skyAt(normalize(P-cam.xyz),0.),smoothstep(3200.,8500.,dist));o=vec4(c,dist);}`};
 // ---------------------------------------------------------------- the sky's picture, and what hangs in it
 export const SKY={vs:`out vec2 Q;void main(){vec2 p=vec2(gl_VertexID==1?3.:-1.,gl_VertexID==2?3.:-1.);Q=p;gl_Position=vec4(p,1.,1.);}`,
-fs:`in vec2 Q;layout(location=0)out vec4 o;uniform sampler2D sky,stA,stB;uniform highp sampler2DArray blt;uniform mat3 cb;uniform vec2 fov;uniform vec4 disc,bolt[4];uniform vec3 discC;
+fs:`in vec2 Q;layout(location=0)out vec4 o;uniform sampler2D sky,stA,stB;uniform highp sampler2DArray blt;uniform mat3 cb;uniform vec2 fov;uniform vec4 disc,bolt[4];uniform vec3 discC;uniform float dive;
 // a stroke of lightning, one of George's six (assets/sea/bolt.webp), the great ones while it is strong. b: heading, seed, strength. gives how far one is inside its white, its pale and its blue, and a glow
 vec4 stroke(float az,float el,vec4 b,float lod){float da=az-b.x;da-=6.2831853*floor(da/6.2831853+.5);const float Hh=.84;float jump=floor(time*12.),fl=h11(b.y*3.1)<.5?-1.:1.,w=Hh*.578*(.80+.45*h11(b.y*1.7));if(b.z<=.10||el>Hh-.02||el<-.02)return vec4(0.,0.,0.,b.z>.01?exp(-abs(da)*9.)*.16*smoothstep(.8,.6,el):0.);
  vec2 u=vec2(.5+fl*da*cos(el*.6)/w,1.-(el+.02)/Hh);float g=exp(-abs(da)*9.)*.16;if(u.x<=0.||u.x>=1.)return vec4(0.,0.,0.,g);
  float f=b.z>.62?1.+2.*step(.5,h11(jump+b.y)):b.z>.34?2.:b.z>.20?4.:5.;vec3 m=textureLod(blt,vec3(u,f),max(0.,lod-log2(Hh/1024.))).rgb;return vec4(smoothstep(.35,.65,m),g);}
-void main(){vec3 d=normalize(cb*vec3(Q*fov,-1.));vec2 u=skyUV(d);vec3 c=skyPic(textureLod(sky,u,0.).rgb);float b=dot(c,vec3(.3,.5,.2));c*=ex.x*(1.+ex.y*smoothstep(.45,1.,b));float k=dot(d,sun.xyz);c+=discC*(smoothstep(disc.x,disc.x+disc.y,k)*disc.z+pow(max(k,0.),disc.w)*.35);
+void main(){vec3 d=normalize(cb*vec3(Q*fov,-1.));float under=0.;
+ // where the world is bent down there is no ground under the horizon but more cloud, a floor of it far below
+ if(dive>.5&&d.y<0.){under=smoothstep(.02,.40,-d.y);d.y=-d.y;}vec2 u=skyUV(d);vec3 c=skyPic(textureLod(sky,u,0.).rgb);float b=dot(c,vec3(.3,.5,.2));c*=ex.x*(1.+ex.y*smoothstep(.45,1.,b));float k=dot(d,sun.xyz);c+=discC*(smoothstep(disc.x,disc.x+disc.y,k)*disc.z+pow(max(k,0.),disc.w)*.35);
  if(storm>.5){float el=asin(clamp(d.y,-1.,1.)),az=atan(d.x,-d.z);float m=textureLod(stA,u,0.).a;vec2 w=(vec2(vn(u*vec2(26.,9.)+time*.05),vn(u*vec2(26.,9.)+40.-time*.045))-.5)*vec2(.010,.018)*m;float A=pow(textureLod(stA,u+w,0.).r,2.2),B=pow(textureLod(stB,u+w,0.).r,2.);
   // the clouds are lit from where the stroke is: brightest round it, in rags elsewhere
   float px_=max(length(fwidth(d)),1e-6);float near=0.;vec4 s=vec4(0);for(int i=0;i<4;i++){vec4 q=bolt[i];float a=az-q.x;a-=6.2831853*floor(a/6.2831853+.5);near+=q.z*exp(-(a*a*1.6+(el-.42)*(el-.42)*2.2));vec4 r=stroke(az,el,q,log2(px_));s=vec4(max(s.xyz,r.xyz),s.w+r.w*min(q.z*1.6,1.6));}
   float rag=smoothstep(.35,.75,vn(vec2(az*2.1+floor(time*3.)*.0,el*3.)+time*.35));vec3 cl=A*vec3(.105,.120,.285)*1.5+B*(vec3(.50,.56,1.05)*(near*1.05+flash*(.09+.24*rag)));
-  c=mix(gloom(c),cl,m);c+=vec3(.42,.50,.95)*s.w*m;c=mix(c,vec3(.03,.13,1.05),s.z*m);c=mix(c,vec3(.22,.60,1.9),s.y*m);c=mix(c,vec3(2.7,2.9,3.3),s.x*m);}
+  cl=mix(cl,cl*1.7+vec3(.012,.016,.034),under);c=mix(gloom(c),cl,m);c+=vec3(.42,.50,.95)*s.w*m;c=mix(c,vec3(.03,.13,1.05),s.z*m);c=mix(c,vec3(.22,.60,1.9),s.y*m);c=mix(c,vec3(2.7,2.9,3.3),s.x*m);}
  o=vec4(c,60000.);}`}
 export const PUFF={vs:`in vec3 aP;in vec4 i0,i1,i2;out vec2 U;out vec3 P;flat out vec4 T;flat out vec2 Gr;out float V;uniform mat4 uVP;uniform vec3 cr,cu;void main(){Gr=vec2(i2.w,i0.w*.55);float c=cos(i1.x),s=sin(i1.x);vec2 q=vec2(aP.x*c-aP.y*s,aP.x*s+aP.y*c)*vec2(1.,i1.z);P=i0.xyz+(cr*q.x+cu*q.y)*i0.w;U=aP.xy*.5+.5;T=vec4(i1.y,i1.w,i2.x,i2.y);V=smoothstep(i2.z,i2.z*3.,distance(i0.xyz,cam.xyz));if(i0.y>1000.)V*=smoothstep(500.,1250.,cam.y);   // the clouds of the mountain are not seen from the coast
  gl_Position=uVP*vec4(P,1.);}`,

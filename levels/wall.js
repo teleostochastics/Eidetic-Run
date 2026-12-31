@@ -45,14 +45,16 @@ const main_=(s,u,x,z)=>{const n=fbm(x*.013,z*.013,3)-.5,d=u-MID;
   const q=-ins,f=sst(-3,9,q),foot=(7+20*vn(x*.06,z*.06))*sst(74,10,q);return mix(h,foot-1.5,f)};
 const mount=(s,u,x,z)=>{const d=u-MID,a=Math.abs(d),l=LIP+edge(u,a,0)-sst(50,220,a)*60;if(s>l+5)return main_(s,u,x,z);
   const n=fbm(x*.013,z*.013,3)-.5,P=sides(s,a,d,n,x,z),k=s<LIP-60?1+Math.round((s-TOPS)/205):0,up=upper(s,edge(u,a,k))+P-Math.max(0,TOPS-190-s)*.9;return s<l?up:mix(up,-18,sst(l,l+5,s))};
-// ---------- the end of the road. past the old finish it climbs a green ridge, runs down the far side in a hollow, dips, rises once more, and there it is broken off: a rent goes across the land from the wall's foot to the sea. all in metres along the coast. TOPH: how high the ridge, KICK: how high the last rise, RENT: how wide the rent
-const UP0=6800,UP1=7165,DN0=7222,DN1=7600,KICK0=7672,EDGE=7790,RENT=92,TOPH=66,KICK=16,WAY=106;
+// ---------- the end of the road. past the old finish the way runs on level for a while, and then the whole world bends down (DIP): land, wall, sea and waves together, as steep as the first downhill. at the bottom it curls up a little, and there it is broken off: a rent goes across the land from the wall's foot to the sea. all in metres along the coast. TOPH: how high the ridge, KICK: how high the last rise, RENT: how wide the rent
+const UP0=6800,UP1=7165,DN0=7200,DN1=7640,KICK0=7672,EDGE=7790,RENT=128,TOPH=0,KICK=16,WAY=106;
+// the bend. from s0 on, x metres along: stretches over which the slope changes, from, to, by how much. the ground of the game itself stays level; it is bent only as it is drawn (gl.js), and the rider's eye with it. cap: past this the rider, the ship and all that flies are not taken any further down, though the land is
+const DIP={s0:7200,cap:590,K:[[0,80,1.28],[400,540,-1.28],[745,930,2.6]]};{const a=place(DIP.s0,0),b=place(DIP.s0+1,0);DIP.o=a;DIP.t=[b[0]-a[0],b[1]-a[1]]}
 const rise=s=>s<=UP0?0:s<DN0?TOPH*sst(UP0,UP1,s):s<DN1?TOPH*(1-sst(DN0,DN1,s)):s<KICK0?0:s<EDGE?KICK*((s-KICK0)/(EDGE-KICK0))**2:KICK*.55;
 const jag=(u,k)=>{const d=Math.abs(u-WAY);return(vn(u*.055,k)-.5)*30*sst(16,46,d)+(vn(u*.24,k+3)-.5)*9*sst(12,20,d)};
 const finale=(h,s,u)=>{if(s<UP0-10||s>EDGE+RENT+260||u<9)return h;const d=u-WAY,a=Math.abs(d),sh=SHORE(s),side=u<WAY?sst(10,66,u):sst(sh-8,150,u),far=sst(EDGE+RENT+240,EDGE+RENT+40,s);
   let q=mix(h,7+(h-7)*.45,sst(UP0,UP0+120,s)*far*sst(70,30,a))+rise(s)*side*(s>EDGE?far:1);
   q+=(7+5*vn(s*.02,d>0?3:7))*sst(27,41,a)*sst(76,50,a)*sst(DN0-30,DN0+50,s)*sst(KICK0+40,DN1+10,s);        // the hollow's banks
-  if(s>EDGE-26&&s<EDGE+RENT+30){const e0=s-EDGE-jag(u,21),e1=EDGE+RENT+jag(u,33)-s,deep=-74+26*vn(s*.05,u*.05)+34*sst(26,0,Math.min(e0,e1))*vn(u*.09,s*.03);q=mix(q,deep,sst(.2,5,e0)*sst(.2,5,e1)*sst(9.5,15,u))}
+  if(s>EDGE-26&&s<EDGE+RENT+30){const e0=s-EDGE-jag(u,21),e1=EDGE+RENT+jag(u,33)-s,deep=-112+26*vn(s*.05,u*.05)+34*sst(26,0,Math.min(e0,e1))*vn(u*.09,s*.03);q=mix(q,deep,sst(.2,5,e0)*sst(.2,5,e1)*sst(9.5,15,u))}
   return q};
 const world=(x,z)=>{const[s,u]=along(x,z);
   let h;if(s<OUT+30){const m=mount(s,u,x,z);if(s<-300)h=m;else{const t=sst(-300,OUT+20,s),q=strip(s,u);h=mix(Math.max(m,q),q,t)}}else h=strip(s,u);
@@ -78,7 +80,7 @@ const FEATS=[['rollers','town+6',2,.6,40],['ramp','beach+36',1.7,20],['ramp','fo
 export default {name:'wall',title:'Apeiron Arcade',sky:'coast',seed:4,sea:0,half:10.8,rough:.12,kerbs:.0052,after:170,grid:44,posts:false,endless:{from:10400,back:12*221.936},plain:true,fall:0,verge:3.0,cut0:4,cut:1.25,wide:84,wideL:84,reach:15500,shadeR:900,keep:62,ease:2,drape:11,berm:6.5,
  line:LINE,spot:place,feats:FEATS,
  skyYaw:p=>clamp(along(p[0],p[2])[0]/R,-A,A),
- storm:{at:101.3,sky:'coast_storm',R,A,along:(x,z)=>along(x,z)[0],across:(x,z)=>along(x,z)[1],mid:s=>SHORE(s)-35,shore:SHORE,place},
+ storm:{dry:[7300,7480,290,105],at:101.3,sky:'coast_storm',R,A,along:(x,z)=>along(x,z)[0],across:(x,z)=>along(x,z)[1],mid:s=>SHORE(s)-35,shore:SHORE,place},
  coast:{along,place,shore:SHORE,mid:MID,top:HIGH,lip:LIP,far:FAR},
  // the run: where it begins; bends wider than so many metres stay level, at so many they stand as steep as they get; steep: how steep the outer edge is there, as a tangent (2.4 is 67 degrees)
  run:{from:'town',wide:250,tight:44,steep:2.4},laid(T){{const q=T.marks.town;for(let i=0;i<T.n;i++)T.W[i]=mix(5.4,10.8,sst(q-70,q-6,i))}   // a trail on the mountain, four lanes from the town on
@@ -91,7 +93,7 @@ export default {name:'wall',title:'Apeiron Arcade',sky:'coast',seed:4,sea:0,half
  sand:(x,z,h,sl)=>{const[s,u]=along(x,z);if(s<-330||h>8.6||sl>.34)return 0;const w=SHORE(s)-u;return sst(44,33,w+(vn(x*.2,z*.2)-.5)*9+(vn(x*.8,z*.8)-.5)*2)*sst(-330,-250,s)},
  // on the mountain the bikes hold on to the slope, except at the brows; in the air there they come down harder than elsewhere. term: how fast one can fall at most, m/s
  // the end: where the road breaks off, how high it lies there, and how high the ship's road is under it
- last:{edge:EDGE,top:7+KICK,wide:RENT,from:DN0,to:DN1,road:s=>7+(s<EDGE-60?rise(s):rise(EDGE-60)*0+KICK*.45*sst(EDGE-60,EDGE+20,s)+rise(Math.min(s,EDGE-60))*(1-sst(EDGE-60,EDGE+20,s)))},
+ bend:DIP,dip:s=>{const x=s-DIP.s0;let v=0;for(const[a,b,k]of DIP.K)v+=k*clamp((x-a)/(b-a),0,1);return x>DIP.cap?0:v},last:{edge:EDGE,top:7+KICK,wide:RENT,from:DN0,to:DN1,road:s=>7+(s<EDGE-60?rise(s):rise(EDGE-60)*0+KICK*.45*sst(EDGE-60,EDGE+20,s)+rise(Math.min(s,EDGE-60))*(1-sst(EDGE-60,EDGE+20,s)))},
  glue:(s,T)=>{if(s>T.marks.finish&&s<T.marks.rent-.5)return true;if(T.Bk&&Math.abs(T.val(T.Bk,s))>.02)return true;if(s>T.marks.far+640)return false;for(const g of T.gaps)if(s>g.a-2.6&&s<g.b+3)return false;return true},heavy:(s,T)=>{const M=T.marks;return s<M.lip-20?5:s<M.far+690?3.1:s>M.drop1-90&&s<M.drop1+420||s>M.end+40&&s<M.end+420?1.05:2.7},term:300,aim:T=>T.aim_||(T.aim_={a:T.marks.lip,b:T.marks.far,y:T.E[T.marks.far+2],over:3,low:-4,in:40,side:[10,11]}),   // the long leap: whatever speed one takes it at, the air brings one down on the very tip; far off the road, where the edge is ragged, a little way past it (side)
 
  dirtWay:T=>T.marks.town,

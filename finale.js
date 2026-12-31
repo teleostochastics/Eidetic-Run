@@ -25,10 +25,10 @@ export class Finale{
     const[ps,pu]=this.along(m.p[0],m.p[2]);
     if(this.st==='wait'){ship.drive=1;if(m.last==null||R.t-m.last<.25||m.crash>0||lt<COME-1.0)return;this.st='come';this.t=0;this.s=ps-190;this.v=0;this.y0=m.p[1];R.ship=this;R.placed=R.place();S.after?.('storm',.3,.5,.7)}
     this.t+=dt;const T=this.t;S.roar?.(this.st==='skid'?.30:this.st==='fly'?.34:Math.exp(-(((T-1.02)/(T<1.02?.55:.8))**2))+.30*sst(1.4,3,T),mix(1.25,.82,sst(.8,1.5,T))+.2*sst(2,3.5,T));
-    if(this.st==='come'||this.st==='lead'){this.y0=damp(this.y0,this.L.last?.road(Math.max(this.s,ps+20))??m.gy,2.4,dt);const rel=keys([[0,-190],[1.0,-6],[1.9,112],[2.7,136],[3.7,112],[5.0,REL],[9e9,REL]].map(x=>x),Math.min(T,5)),want=ps+rel[0],was=this.s;
+    if(this.st==='come'||this.st==='lead'){this.y0=damp(this.y0,this.L.last?.road(Math.max(this.s,ps+20))??m.gy,2.4,dt);const rel=keys([[0,-190],[1.0,-6],[1.9,112],[2.7,136],[3.7,112],[5.0,REL],[9e9,REL]].map(x=>x),Math.min(T,5)),dp=this.L.dip?.(Math.max(ps,Math.min(this.s,this.L.last.edge-150)))||0,k_=this.k_=damp(this.k_||0,dp/1.28,3,dt),want=ps+rel[0]*(1-.34*k_),was=this.s;
       if(T<5){const k=sst(3.6,5,T);this.s=mix(want,this.s+this.v*dt+(want-this.s-this.v*dt)*Math.min(1,dt*3),k)}else this.s+=((m.sp||0)*(m.crash>0?0:1)+(want-this.s)*1.6)*dt;this.v=damp(this.v,(this.s-was)/dt,9,dt);
       const h=keys([[0,74],[1.0,33],[1.9,34],[2.9,45],[4.2,HIGH],[6,HIGH]],Math.min(T,6))[0],swing=Math.sin(T*.9)*1.1,ru=this.slab?this.slab.u:this.Z.mid?106:106;this.u=damp(this.u??ru,ru,1.2,dt);const u=this.u+26*(1-sst(0,1.9,T))+swing,acc=(this.v-(this.va??this.v))/dt;this.va=damp(this.va??this.v,this.v,2.2,dt);
-      this.lie(this.s,u,this.y0+h+Math.sin(T*1.3)*.7,clamp(.20*sst(2.0,3.2,T)*sst(5.4,3.6,T)-.10*sst(1.2,.2,T),-.3,.3)+Math.sin(T*1.1)*.012,-.42*sst(1.7,.4,T)*sst(0,.4,T)+.16*Math.sin(clamp((T-1.4)/1.8,0,1)*Math.PI)+Math.sin(T*.8)*.02);
+      this.lie(this.s,u,this.y0+h+k_*26+Math.sin(T*1.3)*.7,clamp(.20*sst(2.0,3.2,T)*sst(5.4,3.6,T)-.10*sst(1.2,.2,T),-.3,.3)+Math.sin(T*1.1)*.012,-.42*sst(1.7,.4,T)*sst(0,.4,T)+.16*Math.sin(clamp((T-1.4)/1.8,0,1)*Math.PI)+Math.sin(T*.8)*.02);
       ship.tilt=1-.72*sst(2.2,3.4,T);ship.drive=T<2.1?1.25:damp(ship.drive,.42,2.2,dt);ship.fire=mix(1,.75,sst(3,4,T));
       const k=clamp((T-3.7)/1.85,0,1);if(k>0&&!this.op){this.op=1;S.hit?.('drag',.7,.45);S.after?.('stone',1.75,.8,.6)}ship.ramp=k;
       if(T<1.9){m.jolt=Math.max(m.jolt,.55*Math.exp(-(((T-1.05)/.45)**2)));if(T>.75&&!this.ov){this.ov=1;S.after?.('breaker_b',0,.9,.55);S.whoosh?.();this.o.shake?.(.9,.8,700)}}
@@ -79,7 +79,7 @@ export class Finale{
   // ---------- drawn with the solid things
   solid(E,VP,lit,cb,a2c){const g=E.gl.g;if(!this.on)return;this.ship.draw(E,VP,lit,cb);if(this.film)this.scene(E,VP,lit,a2c)}
   late(E,VP,lit){if(this.on)this.ship.late(E,VP,lit)}
-  glows(){const o=this.on?this.ship.glows():[];
+  glows(){this.ship.world=this.film?null:this.L.bend;const o=this.on?this.ship.glows():[];
     // as it goes by, its engines burn blue; what they leave behind them in the air, and at the end their light alone
     if(this.film){const c=this.c,k=sst(10.6,12.6,c)*(1-sst(PASS+.5,PASS+1.1,c)),S=this.ship.size,back=[this.ship.m[6],this.ship.m[7],this.ship.m[8]];if(k>0)for(const x of[-6.35,6.35,0])for(let i=0;i<7;i++){const p=add(this.ship.at([x,x?-.5:1.,x?3.2:11]),mul(back,i*S*1.5));o.push([...p,S*(x?2.6:3.4)*(1-i*.09),.04,.24,1.,k*(x?1.15:.8)*Math.exp(-i*.42)])}
       const w=Math.exp(-(((c-PASS-.03)/(c<PASS+.03?.16:.34))**2));if(w>.01&&this.cam_){const q=this.cam_;o.push([...add(q.p,mul(q.f,9)),46,.0,.085,.50,1.05*w],[...add(q.p,add(mul(q.f,9),add(mul(q.R,-7),mul(q.U,-3)))),17,.0,.22,.95,.8*w])}}if(this.st==='skid'){const m=this.R.me,k=this.k;for(let i=0;i<16;i++){const a=this.r(),q=add(m.p,add(mul(this.fw,1.2-a*2.6),add([0,.05+this.r()*.5*(1-a),0],mul([-this.fw[2],0,this.fw[0]],(this.r()-.5)*2.2))));o.push([...q,.05+this.r()*.10,1.,.62,.12,2.2*(1-k/1.6)])}}return o}

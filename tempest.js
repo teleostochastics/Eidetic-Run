@@ -2,10 +2,10 @@
 import {clamp,mix,sst,damp,rgb,add,mul,nrm} from './gl.js';import {LIT} from './shaders.js';
 const h1=x=>{const v=Math.sin(x*127.1+3.3)*43758.5453;return v-Math.floor(v)};
 // the shore as the graphics card needs it: a place a metres on along the coast from the rider and u metres out from the wall. lnd: the height of the ground, every 8 m along and across; its last row: where the beach begins
-const GS=-400,GN=1900,GU=-64,GM=64,COAST=`uniform vec4 cst;uniform vec2 cO,cT;uniform vec4 sg;uniform highp sampler2D lnd;   // cst: s of the frame, radius of the coast, where its curve ends (as s), clock
+const GS=-400,GN=1900,GU=-64,GM=64,COAST=`uniform vec4 cst;uniform vec2 cO,cT;uniform vec4 sg,dry;uniform highp sampler2D lnd;   // cst: s of the frame, radius of the coast, where its curve ends (as s), clock
 float midAt(float a){float i=clamp((cst.x+a+400.)/8.,0.,958.9);int k=int(i);return mix(texelFetch(lnd,ivec2(k,64),0).r,texelFetch(lnd,ivec2(k+1,64),0).r,fract(i));}
 float gnd(float a,float u){vec2 i=clamp(vec2((cst.x+a+400.)/8.,(u+64.)/8.),vec2(0.),vec2(958.9,62.9));ivec2 k=ivec2(i);vec2 f=fract(i);return mix(mix(texelFetch(lnd,k,0).r,texelFetch(lnd,k+ivec2(1,0),0).r,f.x),mix(texelFetch(lnd,k+ivec2(0,1),0).r,texelFetch(lnd,k+ivec2(1,1),0).r,f.x),f.y);}
-float brim(float a,float m){float q=a*sg.z;return clamp(sg.x+(q>0.?mix(110.,sg.y,smoothstep(120.,238.,q)):mix(110.,120.,smoothstep(0.,160.,-q)))+3.*sin(cst.w*1.9+a*.05)+2.*sin(cst.w*3.1-a*.13),7.,m);}   // where the flood ends, towards the wall
+float brim(float a,float m){float q=a*sg.z;return clamp(dry.z*smoothstep(dry.x,dry.y,cst.x+a)+sg.x+(q>0.?mix(110.,sg.y,smoothstep(120.,238.,q)):mix(110.,120.,smoothstep(0.,160.,-q)))+3.*sin(cst.w*1.9+a*.05)+2.*sin(cst.w*3.1-a*.13),7.,m);}   // where the flood ends, towards the wall
 float level(float g){return min(g,7.4);}   // it lies level: what stands higher than this is under it, and not drawn (drowned, in shaders.js)
 vec2 coast(float a,float u){float S=cst.x,e=cst.z,b0=min(S,e),b1=min(S+a,e),x=(b1-b0)/cst.y,r=max(S+a-e,0.)-max(S-e,0.);float x2=x*x,sn=x*(1.-x2/6.*(1.-x2/20.)),cm=x2/2.*(1.-x2/12.),cs=1.-cm;vec2 N=vec2(-cT.y,cT.x);return cO+cT*(cst.y*sn+cs*r-sn*u)+N*(cst.y*cm+sn*r+cs*u);}
 `;
@@ -115,7 +115,7 @@ export class Storm{
     this.fd=Math.min(1,this.fd+dt/.34);if(this.fd>=1)this.old=null;this.uR=Math.abs(this.uR-u0)>40?u0:damp(this.uR,u0,14,dt);this.lo=damp(this.lo,clamp(NEAR*fu,-6,NEAR*1.1)-30,5,dt);this.sm=damp(this.sm??sg,sg,6,dt);
     const L1=[],L2=[],uR=Math.min(this.uR,mid+20),fr=Math.floor(t*10);
     // a flat: its foot a metres along the coast and u out from the wall, r its way to the right (along, out)
-    const at=(a,u,r,x0,x1,h,pic,off,li,fd,sink)=>{const p=Z.place(s0+a,u),q=Z.place(s0+a+r[0]*50,u+r[1]*50);return[p[0],p[1],(q[0]-p[0])/50,(q[1]-p[1])/50,x0,x1,h,pic,u,r[1],off,li,a,r[0],fd,sink]};
+    const Dy=this.L.storm.dry,at=(a,u,r,x0,x1,h,pic,off,li,fd,sink)=>{if(Dy&&off<2)u+=Dy[3]*sst(Dy[0],Dy[1],s0+a);const p=Z.place(s0+a,u),q=Z.place(s0+a+r[0]*50,u+r[1]*50);return[p[0],p[1],(q[0]-p[0])/50,(q[1]-p[1])/50,x0,x1,h,pic,u,r[1],off,li,a,r[0],fd,sink]};
     const lay=([k,sg],fd)=>{const[deg,X0,X1,hx]=TURN[k],c=Math.cos(deg*Math.PI/180),n=Math.sin(deg*Math.PI/180),d=[sg*c,n],r=[-sg*n,c],w0=s0*d[0]+u0*d[1],l0=s0*r[0]+u0*r[1];
       // the swells stay where they are and are ridden past: close together near by, wider apart far off. looked at along the coast they begin at the beach; looked at from the land they lie one behind the other
       for(let q=Math.floor((w0-130)/60);;q++){const z=q*60+30,a=z-w0;if(a>2700)break;if(a>420&&q%2)continue;if(a>1000&&q%4)continue;const v=h1(q*7.13+k*3.1),far=clamp(a/900,0,1),wd=mix(620,2400,far),A0=a*d[0],U0=uR+a*d[1],from=k?-wd:mid+38-U0;
@@ -128,9 +128,9 @@ export class Storm{
     const G=this.G=[];const room=this.old?(NF-ON)/2:NF-ON,ra=this.old?ON/2:ON;G.push([this.set,put(L2,ON,room),ON],[-1,put(L1,0,ra),0]);if(this.old){L1.length=L2.length=0;const e=this.old;lay(e,1-this.fd);G.push([e[0],put(L2,ON+room,room),ON+room],[-1,put(L1,ra,ra),ra])}
     // what one hears of them, and feels
     (this.set?FAN:SET).forEach((w,i)=>{const ph=((t-this.t0)/T_+.20+(this.set?w[3]:w[2]))%1;if(this.was[i]<HIT&&ph>=HIT&&ph<HIT+.12){const near=i<2,d=Math.max(30,Math.abs(w[0]));if(near){S.after?.(Math.random()<.5?'breaker_a':'breaker_b',0,.95,.9+Math.random()*.15,.15);m.jolt=Math.max(m.jolt,.45);this.hit=1}else if(i<8)S.after?.(Math.random()<.5?'breaker_a':'breaker_b',0,Math.min(.5,22/d),.7+Math.random()*.2,.3)}this.was[i]=ph})}
-  uniforms(){const O=this.O,T=this.T;return{cst:[this.S0,this.L.storm.R,this.L.storm.R*this.L.storm.A,this.t],cO:O,cT:T,sg:[this.uR,this.lo,this.sm,0],lnd:this.chart()}}
+  uniforms(){const O=this.O,T=this.T;return{cst:[this.S0,this.L.storm.R,this.L.storm.R*this.L.storm.A,this.t],cO:O,cT:T,sg:[this.uR,this.lo,this.sm,0],lnd:this.chart(),dry:this.L.storm.dry||[1e9,2e9,0,0]}}
   // for the land, which has to know what of it is under water
-  flood(){const O=this.O,T=this.T,Z=this.L.storm;return this.k&&O?{fA:[this.S0,Z.R,Z.R*Z.A,this.t],fB:[O[0],O[1],T[0],T[1]],fC:[this.uR,this.lo,this.sm,1]}:{fC:[0,0,0,0]}}
+  flood(){const O=this.O,T=this.T,Z=this.L.storm;return this.k&&O?{fA:[this.S0,Z.R,Z.R*Z.A,this.t],fB:[O[0],O[1],T[0],T[1]],fC:[this.uR,this.lo,this.sm,1],fD:this.L.storm.dry||[1e9,2e9,0,0]}:{fC:[0,0,0,0]}}
   // ---------- drawn with the solid things: the skin of the water, the swells, the breakers
   draw(E,VP,lit,a2c){if(!this.k||!this.O||!E.seaA)return;const gl=E.gl,g=gl.g,q=E.tp,A=E.seaA,f=Math.min(1,this.flash),glow=[.66+.42*f,.70+.42*f,.78+.42*f,f],un=this.uniforms();g.disable(g.CULL_FACE);gl.use(E.P.skin,{uVP:VP,...lit,...un,art:A.skn,glow});g.bindVertexArray(q.sea.v);g.drawElements(g.TRIANGLES,q.sea.n,g.UNSIGNED_INT,0);
     g.bindBuffer(g.ARRAY_BUFFER,q.b);g.bufferSubData(g.ARRAY_BUFFER,0,q.F);if(a2c)g.enable(g.SAMPLE_ALPHA_TO_COVERAGE);let nn=0;for(const[set,n,from]of this.G){if(!n)continue;gl.use(E.P.flat,{uVP:VP,...lit,...un,art:set<0?A.swl:A.brk[set],glow,kind:set<0?0:1});g.bindVertexArray(q.flat.v);g.bindBuffer(g.ARRAY_BUFFER,q.b);for(let i=0;i<4;i++)g.vertexAttribPointer(4+i,4,g.FLOAT,false,64,from*64+i*16);g.drawElementsInstanced(g.TRIANGLES,q.flat.n,g.UNSIGNED_INT,0,n);nn+=n}
